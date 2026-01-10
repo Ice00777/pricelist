@@ -1,6 +1,94 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<meta name="verify-admitad" content="7e22e2042d" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
+  // ВСТАВЬТЕ ВАШИ КЛЮЧИ СЮДА:
+  const SUPABASE_URL = 'https://foylinrdvafwgctqclln.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_0VE22jpFUn5G7xqV2eia4w_AbVKVB7V';
+  // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+  
+  // Создаем клиент Supabase
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  
+  // Класс для работы с облачным хранилищем
+  class CloudStorage {
+    
+    // Сохранить всю базу данных
+    async saveDatabase(db) {
+      try {
+        // 1. Сохраняем в Supabase (облако)
+        const jsonData = JSON.stringify(db);
+        const { error } = await supabase.storage
+          .from('pricelist-data')
+          .upload('database.json', jsonData, {
+            upsert: true, // Перезаписать если существует
+            contentType: 'application/json'
+          });
+        
+        if (error) throw error;
+        console.log('✅ Данные сохранены в облако');
+        
+      } catch (error) {
+        console.log('⚠️ Не удалось сохранить в облако:', error.message);
+        // 2. Резервное сохранение в localStorage
+        localStorage.setItem('priceListDB', JSON.stringify(db));
+        console.log('✅ Данные сохранены локально');
+      }
+    }
+    
+    // Загрузить базу данных
+    async loadDatabase() {
+      try {
+        // 1. Пробуем загрузить из Supabase
+        const { data, error } = await supabase.storage
+          .from('pricelist-data')
+          .download('database.json');
+        
+        if (error) throw error;
+        
+        if (data) {
+          const text = await data.text();
+          const db = JSON.parse(text);
+          console.log('✅ Данные загружены из облака');
+          return db;
+        }
+        
+      } catch (error) {
+        console.log('⚠️ Не удалось загрузить из облака:', error.message);
+      }
+      
+      // 2. Загружаем из localStorage (резервный вариант)
+      const localData = localStorage.getItem('priceListDB');
+      if (localData) {
+        console.log('✅ Данные загружены локально');
+        return JSON.parse(localData);
+      }
+      
+      // 3. Если вообще нет данных
+      console.log('⚠️ Нет сохраненных данных');
+      return null;
+    }
+    
+    // Сохранить только пользователей
+    async saveUsers(users) {
+      const currentDb = await this.loadDatabase() || { users: [], products: [] };
+      currentDb.users = users;
+      await this.saveDatabase(currentDb);
+    }
+    
+    // Загрузить только пользователей
+    async loadUsers() {
+      const db = await this.loadDatabase();
+      return db ? db.users : [];
+    }
+  }
+  
+  // Создаем глобальный объект
+  const cloudStorage = new CloudStorage();
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PriceList</title>
@@ -60,57 +148,67 @@
 
         /* Header */
         header {
-            background-color: var(--secondary-color);
-            color: white;
-            padding: 15px 0;
-            box-shadow: 0 2px 10px var(--shadow-color);
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-        }
+    background-color: var(--secondary-color);
+    color: white;
+    padding: 8px 0; /* Было 15px */
+    box-shadow: 0 2px 8px var(--shadow-color);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    width: 100%;
+}
 
         .header-content {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 10px; /* Было 0 20px */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
 
         .logo {
-            font-size: 1.8rem;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+    font-size: 1.4rem; /* Было 1.8rem */
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
 
         .logo i {
-            color: var(--primary-color);
-        }
+    color: var(--primary-color);
+    font-size: 1.2rem;
+}
 
         nav ul {
-            display: flex;
-            list-style: none;
-            gap: 25px;
-        }
+    display: flex;
+    list-style: none;
+    gap: 12px; /* Было 25px */
+    margin: 0 10px;
+    flex-wrap: wrap;
+}
 
         nav a {
-            color: white;
-            text-decoration: none;
-            font-weight: 500;
-            padding: 8px 12px;
-            border-radius: 4px;
-            transition: background-color 0.2s;
-        }
+    color: white;
+    text-decoration: none;
+    font-weight: 500;
+    padding: 6px 8px; /* Было 8px 12px */
+    border-radius: 4px;
+    transition: background-color 0.2s;
+    font-size: 0.85rem; /* Было нормальный размер */
+    white-space: nowrap;
+}
 
         nav a:hover, nav a.active {
             background-color: rgba(255, 255, 255, 0.1);
         }
 
         .user-controls {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
+    display: flex;
+    align-items: center;
+    gap: 8px; /* Было 15px */
+}
 
         .theme-toggle {
             background: none;
@@ -258,12 +356,16 @@
         }
 
         .product-card {
-            background-color: var(--card-background);
-            border-radius: 8px;
-            padding: 20px;
-            box-shadow: 0 4px 6px var(--shadow-color);
-            transition: transform 0.2s, box-shadow 0.2s;
-            position: relative;
+           background-color: var(--card-background);
+           border-radius: 8px;
+           padding: 15px;
+           box-shadow: 0 4px 6px var(--shadow-color);
+           transition: transform 0.2s, box-shadow 0.2s;
+           position: relative;
+           display: flex;
+           flex-direction: column;
+           height: auto;
+           min-height: 380px; /* Минимальная высота */
         }
 
         .product-card:hover {
@@ -273,9 +375,28 @@
 
         .product-header {
             display: flex;
-            justify-content: space-between;
             align-items: flex-start;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
+            min-height: 80px;
+        }
+
+        .product-image {
+            width: 180px;
+            height: 180px;
+            border-radius: 8px;
+            overflow: hidden;
+            flex-shrink: 0;
+            background-color: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+        }
+
+        .product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
 
         .product-name {
@@ -306,7 +427,8 @@
         .price-comparison {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 15px;
+            margin: 15px 0;
+            gap: 8px;
         }
 
         .price-source {
@@ -314,6 +436,7 @@
             flex-direction: column;
             align-items: center;
             flex: 1;
+            min-width: 0; /* Важно для flexbox */
         }
 
         .price-source-name {
@@ -322,9 +445,36 @@
             color: var(--text-color);
         }
 
+        .store-link-btn {
+            background: var(--card-background);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            width: 100%;
+            padding: 8px 5px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 70px;
+        }
+
+        .store-link-btn:hover:not(:disabled) {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+
+        .store-link-btn:hover:not(:disabled) .price-source-name,
+        .store-link-btn:hover:not(:disabled) .price-value {
+            color: white;
+        }
+
         .price-value {
             font-weight: bold;
-            font-size: 1.1rem;
+            font-size: 0.95rem;
+            margin-bottom: 4px;
         }
 
         .price-best {
@@ -333,6 +483,18 @@
 
         .price-worst {
             color: var(--danger-color);
+        }
+
+        .price-source-name {
+            font-size: 0.8rem;
+            margin-bottom: 4px;
+            color: var(--text-color);
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+            text-align: center;
         }
 
         .price-source-logo {
@@ -397,6 +559,8 @@
             border-radius: 8px;
             width: 90%;
             max-width: 500px;
+            max-height: 90vh; /* Ограничиваем высоту */
+            overflow-y: auto; /* Добавляем вертикальную прокрутку */ 
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
             color: var(--text-color);
         }
@@ -816,6 +980,56 @@
         .notification-info {
             background-color: var(--primary-color);
         }
+
+.store-link-btn {
+    background: var(--card-background);
+    border: 2px solid var(--border-color);
+    cursor: pointer;
+    width: 100%;
+    padding: 12px 8px;
+    border-radius: 10px;
+    transition: all 0.3s;
+    text-align: center;
+    margin: 0 5px;
+}
+
+.store-link-btn:hover:not(:disabled) {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px var(--shadow-color);
+}
+
+.store-link-btn:hover:not(:disabled) .price-source-name,
+.store-link-btn:hover:not(:disabled) .price-value {
+    color: white;
+}
+
+.store-link-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background-color: #f0f0f0;
+}
+
+.store-link-btn .price-best {
+    color: var(--success-color);
+    font-weight: bold;
+}
+
+.store-link-btn:hover:not(:disabled) .price-best {
+    color: white;
+}
+
+.store-link-btn .price-worst {
+    color: var(--danger-color);
+}
+
+/* Подсветка всей кнопки если цена лучшая */
+.store-link-btn.has-best-price {
+    border-color: var(--success-color);
+    background-color: rgba(46, 204, 113, 0.1);
+}
     </style>
 </head>
 <body>
@@ -1107,6 +1321,23 @@
                         <label class="form-label">Описание товара</label>
                         <textarea class="form-input" id="product-description" rows="3" placeholder="Введите описание товара"></textarea>
                     </div>
+                     <div class="form-group">
+                    <label class="form-label">Ссылка на Ozon</label>
+                    <input type="text" class="form-input" id="product-link-ozon" 
+                           placeholder="https://ozon.ru/product/...">
+                    </div>
+                
+                    <div class="form-group">
+                    <label class="form-label">Ссылка на Wildberries</label>
+                    <input type="text" class="form-input" id="product-link-wb" 
+                           placeholder="https://wildberries.ru/catalog/...">
+                    </div>
+                
+                    <div class="form-group">
+                    <label class="form-label">Ссылка на DNS</label>
+                    <input type="text" class="form-input" id="product-link-dns" 
+                           placeholder="https://dns-shop.ru/product/...">
+                    </div>
                     <button type="submit" class="btn btn-primary" style="width: 100%;" id="save-product-btn">Сохранить товар</button>
                 </form>
             </div>
@@ -1149,31 +1380,21 @@
 
     <script>
         // Инициализация приложения
-        document.addEventListener('DOMContentLoaded', function() {
-            // Инициализация данных
-            initializeData();
-            
-            // Инициализация темной темы
-            initializeTheme();
-            
-            // Инициализация навигации
-            initializeNavigation();
-            
-            // Инициализация модальных окон
-            initializeModals();
-            
-            // Инициализация форм
-            initializeForms();
-            
-            // Инициализация страниц
-            initializePages();
-            
-            // Загрузка продуктов
-            loadProducts();
-            
-            // Обновление UI в зависимости от состояния авторизации
-            updateUIForAuthState();
-        });
+        document.addEventListener('DOMContentLoaded', async function() {
+    // Инициализация приложения (теперь асинхронно)
+    await initializeData();
+    initializeTheme();
+    initializeNavigation();
+    initializeModals();
+    initializeForms();
+    initializePages();
+    
+    // Загрузка продуктов (после инициализации данных)
+    loadProducts();
+    
+    // Обновление UI в зависимости от состояния авторизации
+    updateUIForAuthState();
+});
         
         // База данных в localStorage
         let db = {
@@ -1257,10 +1478,17 @@ if (savedUser) {
                     name: "Смартфон iPhone 14",
                     category: "electronics",
                     description: "Смартфон Apple iPhone 14 с OLED-дисплеем 6.1",
+                    image: "https://avatars.mds.yandex.net/get-mpic/13456581/2a00000192d47f9849dd9221d72f74a23ccd/orig",
                     prices: {
-                        ozon: 79990,
-                        wb: 78999,
-                        dns: 80990
+                        ozon: 60579,
+                        wb: 52152,
+                        dns: 69799
+                    },
+
+                    links: {
+                       ozon: "https://www.ozon.ru/product/apple-smartfon-iphone-14-esim-sim-6-128-gb-chernyy-870147112/?at=DqtDllNEZio31vpizPjAOGsnqvog8S9582Z4Fgx9lgO",
+                       wb: "https://www.wildberries.ru/catalog/468592078/detail.aspx",
+                       dns: "https://www.dns-shop.ru/product/f4e7bb81b637ed20/61-smartfon-apple-iphone-14-256-gb-cernyj/"
                     },
                     addedDate: new Date().toISOString()
                 },
@@ -1269,10 +1497,17 @@ if (savedUser) {
                     name: "Ноутбук ASUS VivoBook",
                     category: "electronics",
                     description: "Ноутбук ASUS VivoBook 15, 15.6, Intel Core i5",
+                    image: "https://avatars.mds.yandex.net/get-mpic/14149346/2a00000197ed4069b9a88ffe1f14ebd07d6d/orig",
                     prices: {
                         ozon: 54990,
                         wb: 53999,
                         dns: 55990
+                    },
+                    
+                    links: {
+                       ozon: "https://ozon.ru/t/iphone-14",
+                       wb: "https://wildberries.ru/catalog/iphone-14",
+                       dns: "https://dns-shop.ru/product/iphone-14"
                     },
                     addedDate: new Date().toISOString()
                 },
@@ -1281,10 +1516,17 @@ if (savedUser) {
                     name: "Футболка мужская",
                     category: "clothes",
                     description: "Хлопковая футболка мужская, черная",
+                    image: "https://ir.ozone.ru/s3/multimedia-h/6049185917.jpg",
                     prices: {
                         ozon: 1499,
                         wb: 1399,
-                        dns: 1599
+                        dns: 1999
+                    },
+
+                    links: {
+                        ozon: "https://ozon.ru/t/iphone-14",
+                        wb: "https://wildberries.ru/catalog/iphone-14",
+                        dns: "https://dns-shop.ru/product/iphone-14"
                     },
                     addedDate: new Date().toISOString()
                 },
@@ -1293,10 +1535,17 @@ if (savedUser) {
                     name: "Книга 'Мастер и Маргарита'",
                     category: "books",
                     description: "Роман Михаила Булгакова в твердом переплете",
+                    image: "https://avatars.mds.yandex.net/get-mpic/13851176/2a00000196f762648344a121326a67e3acc3/orig",
                     prices: {
                         ozon: 899,
                         wb: 849,
                         dns: 949
+                    },
+
+                    links: {
+                        ozon: "https://ozon.ru/t/iphone-14",
+                        wb: "https://wildberries.ru/catalog/iphone-14",
+                        dns: "https://dns-shop.ru/product/iphone-14"
                     },
                     addedDate: new Date().toISOString()
                 },
@@ -1305,10 +1554,17 @@ if (savedUser) {
                     name: "Кофемашина De'Longhi",
                     category: "home",
                     description: "Автоматическая кофемашина для дома",
+                    image: "https://avatars.mds.yandex.net/get-mpic/5232956/2a0000018e42099099431d769004a535149e/orig",
                     prices: {
                         ozon: 32990,
                         wb: 31999,
                         dns: 33990
+                    },
+
+                    links: {
+                        ozon: "https://ozon.ru/t/iphone-14",
+                        wb: "https://wildberries.ru/catalog/iphone-14",
+                        dns: "https://dns-shop.ru/product/iphone-14"
                     },
                     addedDate: new Date().toISOString()
                 },
@@ -1317,10 +1573,17 @@ if (savedUser) {
                     name: "Наушники Sony WH-1000XM4",
                     category: "electronics",
                     description: "Беспроводные наушники с шумоподавлением",
+                    image: "https://ir.ozone.ru/s3/multimedia-j/6902505415.jpg",
                     prices: {
                         ozon: 24990,
                         wb: 23999,
                         dns: 25990
+                    },
+
+                    links: {
+                        ozon: "https://ozon.ru/t/iphone-14",
+                        wb: "https://wildberries.ru/catalog/iphone-14",
+                        dns: "https://dns-shop.ru/product/iphone-14"
                     },
                     addedDate: new Date().toISOString()
                 }
@@ -1335,11 +1598,47 @@ if (savedUser) {
             };
         }
         
-        // Сохранение данных в localStorage
-        function saveData() {
-            localStorage.setItem('priceListDB', JSON.stringify(db));
-        }
-        
+        // Сохранение данных в Supabase
+        async function saveData() {
+  await cloudStorage.saveDatabase(db);
+}
+
+async function initializeData() {
+  console.log('🔄 Инициализация данных...');
+  
+  try {
+    // Загружаем из облака
+    const savedData = await cloudStorage.loadDatabase();
+    
+    if (savedData && savedData.products && savedData.users) {
+      console.log('✅ Данные загружены из облака');
+      console.log('Товаров:', savedData.products.length);
+      console.log('Пользователей:', savedData.users.length);
+      
+      db = savedData;
+    } else {
+      console.log('⚠️ Нет сохраненных данных, инициализируем по умолчанию');
+      initializeDefaultData();
+      await saveData();
+    }
+    
+  } catch (error) {
+    console.error('❌ Ошибка загрузки данных:', error);
+    console.log('🔄 Инициализируем по умолчанию...');
+    initializeDefaultData();
+  }
+  
+  // Загружаем текущего пользователя
+  const savedUser = sessionStorage.getItem('currentUser');
+  if (savedUser) {
+    try {
+      currentUser = JSON.parse(savedUser);
+      console.log('👤 Текущий пользователь:', currentUser.name);
+    } catch (e) {
+      console.error('Ошибка загрузки пользователя:', e);
+    }
+  }
+}        
         // Инициализация темы
         function initializeTheme() {
             const themeToggle = document.getElementById('theme-toggle');
@@ -1467,6 +1766,54 @@ if (savedUser) {
                 }
             });
         }
+
+        // Функция перехода в магазин по ссылке
+function goToStore(productId, store) {
+    // Находим товар
+    const product = db.products.find(p => p.id === productId);
+    
+    if (!product) {
+        showNotification('Товар не найден', 'error');
+        return;
+    }
+    
+    // Проверяем, есть ли ссылки у товара
+    if (!product.links) {
+        showNotification('У товара нет ссылок на магазины', 'error');
+        return;
+    }
+    
+    // Названия магазинов для сообщений
+    const storeNames = {
+        'ozon': 'Ozon',
+        'wb': 'Wildberries',
+        'dns': 'DNS'
+    };
+    
+    // Получаем ссылку для конкретного магазина
+    const url = product.links[store];
+    
+    // Проверяем, есть ли ссылка
+    if (!url) {
+        showNotification(`Ссылка на ${storeNames[store]} не указана`, 'error');
+        return;
+    }
+    
+    // Проверяем, что ссылка валидная
+    if (url === '#' || url === '' || !url.startsWith('http')) {
+        showNotification(`Ссылка на ${storeNames[store]} некорректна`, 'error');
+        return;
+    }
+    
+    // Открываем ссылку в новой вкладке
+    window.open(url, '_blank', 'noopener,noreferrer');
+    
+    // Показываем уведомление
+    showNotification(`Открываем ${storeNames[store]}...`, 'info');
+    
+    // Логируем переход (для статистики)
+    console.log(`Переход: ${product.name} → ${storeNames[store]}: ${url}`);
+}
         
         // Инициализация форм
         function initializeForms() {
@@ -1640,7 +1987,7 @@ if (savedUser) {
         }
         
         // Регистрация
-        function register() {
+        async function register() {
             const name = document.getElementById('register-name').value.trim();
             const email = document.getElementById('register-email').value.trim();
             const password = document.getElementById('register-password').value;
@@ -1704,11 +2051,11 @@ if (savedUser) {
             db.statistics.totalUsers++;
             
             // Сохранение данных
-            saveData();
+             await saveData();
             
             // Автоматический вход
             currentUser = newUser;
-            localStorage.setItem('currentUser', JSON.stringify(newUser));
+             sessionStorage.setItem('currentUser', JSON.stringify(newUser));
             
             // Закрытие модального окна
             document.getElementById('auth-modal').classList.remove('active');
@@ -1831,48 +2178,73 @@ if (savedUser) {
             const dnsLogo = "DNS";
             
             card.innerHTML = `
-                <div class="product-header">
-                    <div>
-                        <h3 class="product-name">${product.name}</h3>
-                        <div class="product-category">${getCategoryName(product.category)}</div>
-                    </div>
-                    <button class="favorite-btn ${isFavorite ? 'active' : ''}" data-id="${product.id}">
-                        <i class="fas fa-heart"></i>
-                    </button>
+    <div class="product-header">
+        <div class="product-image">
+            <img src="${product.image || 'https://images.unsplash.com/photo-1556656793-08538906a9f8?w=400&h=300&fit=crop'}" 
+                 alt="${product.name}" 
+                 class="product-image-img">
+        </div>
+        <div style="flex: 1;">
+            <h3 class="product-name">${product.name}</h3>
+            <div class="product-category">${getCategoryName(product.category)}</div>
+        </div>
+        <button class="favorite-btn ${isFavorite ? 'active' : ''}" data-id="${product.id}">
+            <i class="fas fa-heart"></i>
+        </button>
+    </div>
+    <p style="margin-bottom: 15px; font-size: 0.9rem; opacity: 0.8;">${product.description}</p>
+    
+    <!-- ОБНОВЛЕННЫЙ БЛОК С КНОПКАМИ-МАГАЗИНАМИ -->
+    <div class="price-comparison">
+        <!-- Ozon -->
+        <div class="price-source">
+            <button class="store-link-btn ${prices.ozon === minPrice ? 'has-best-price' : ''}" 
+                    data-store="ozon" data-id="${product.id}" 
+                    ${!product.links || !product.links.ozon ? 'disabled' : ''}>
+                <div class="price-source-name">Ozon</div>
+                <div class="price-value ${prices.ozon === minPrice ? 'price-best' : (prices.ozon === maxPrice ? 'price-worst' : '')}">
+                    ${prices.ozon ? prices.ozon.toLocaleString() + ' руб.' : 'Нет в наличии'}
                 </div>
-                <p style="margin-bottom: 15px; font-size: 0.9rem; opacity: 0.8;">${product.description}</p>
-                <div class="price-comparison">
-                    <div class="price-source">
-                        <div class="price-source-logo">${ozonLogo}</div>
-                        <div class="price-source-name">Ozon</div>
-                        <div class="price-value ${prices.ozon === minPrice ? 'price-best' : (prices.ozon === maxPrice ? 'price-worst' : '')}">
-                            ${prices.ozon ? prices.ozon.toLocaleString() + ' руб.' : 'Нет в наличии'}
-                        </div>
-                    </div>
-                    <div class="price-source">
-                        <div class="price-source-logo">${wbLogo}</div>
-                        <div class="price-source-name">Wildberries</div>
-                        <div class="price-value ${prices.wb === minPrice ? 'price-best' : (prices.wb === maxPrice ? 'price-worst' : '')}">
-                            ${prices.wb ? prices.wb.toLocaleString() + ' руб.' : 'Нет в наличии'}
-                        </div>
-                    </div>
-                    <div class="price-source">
-                        <div class="price-source-logo">${dnsLogo}</div>
-                        <div class="price-source-name">DNS</div>
-                        <div class="price-value ${prices.dns === minPrice ? 'price-best' : (prices.dns === maxPrice ? 'price-worst' : '')}">
-                            ${prices.dns ? prices.dns.toLocaleString() + ' руб.' : 'Нет в наличии'}
-                        </div>
-                    </div>
+                ${prices.ozon === minPrice ? '<div style="font-size: 0.7rem; margin-top: 3px;">Лучшая цена</div>' : ''}
+            </button>
+        </div>
+        
+        <!-- Wildberries -->
+        <div class="price-source">
+            <button class="store-link-btn ${prices.wb === minPrice ? 'has-best-price' : ''}" 
+                    data-store="wb" data-id="${product.id}"
+                    ${!product.links || !product.links.wb ? 'disabled' : ''}>
+                <div class="price-source-name">Wildberries</div>
+                <div class="price-value ${prices.wb === minPrice ? 'price-best' : (prices.wb === maxPrice ? 'price-worst' : '')}">
+                    ${prices.wb ? prices.wb.toLocaleString() + ' руб.' : 'Нет в наличии'}
                 </div>
-                <div class="product-actions">
-                    <button class="btn btn-primary add-to-cart-btn" data-id="${product.id}">
-                        ${isInCart ? '<i class="fas fa-check"></i> В корзине' : '<i class="fas fa-shopping-cart"></i> В корзину'}
-                    </button>
-                    <button class="btn compare-btn" data-id="${product.id}">
-                        <i class="fas fa-balance-scale"></i> Сравнить
-                    </button>
+                ${prices.wb === minPrice ? '<div style="font-size: 0.7rem; margin-top: 3px;">Лучшая цена</div>' : ''}
+            </button>
+        </div>
+        
+        <!-- DNS -->
+        <div class="price-source">
+            <button class="store-link-btn ${prices.dns === minPrice ? 'has-best-price' : ''}" 
+                    data-store="dns" data-id="${product.id}"
+                    ${!product.links || !product.links.dns ? 'disabled' : ''}>
+                <div class="price-source-name">DNS</div>
+                <div class="price-value ${prices.dns === minPrice ? 'price-best' : (prices.dns === maxPrice ? 'price-worst' : '')}">
+                    ${prices.dns ? prices.dns.toLocaleString() + ' руб.' : 'Нет в наличии'}
                 </div>
-            `;
+                ${prices.dns === minPrice ? '<div style="font-size: 0.7rem; margin-top: 3px;">Лучшая цена</div>' : ''}
+            </button>
+        </div>
+    </div>
+    
+    <div class="product-actions">
+        <button class="btn btn-primary add-to-cart-btn" data-id="${product.id}">
+            ${isInCart ? '<i class="fas fa-check"></i> В корзине' : '<i class="fas fa-shopping-cart"></i> В корзину'}
+        </button>
+        <button class="btn compare-btn" data-id="${product.id}">
+            <i class="fas fa-balance-scale"></i> Сравнить
+        </button>
+    </div>
+`;
             
             // Добавление обработчиков событий
             const favoriteBtn = card.querySelector('.favorite-btn');
@@ -1889,7 +2261,19 @@ if (savedUser) {
             compareBtn.addEventListener('click', function() {
                 compareProduct(product.id);
             });
-            
+
+            // Обработчики для кнопок магазинов
+            const storeButtons = card.querySelectorAll('.store-link-btn');
+            storeButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                if (!this.disabled) {
+                const store = this.getAttribute('data-store');
+                const productId = parseInt(this.getAttribute('data-id'));
+                goToStore(productId, store);
+        }
+           });
+    });
+           
             return card;
         }
         
